@@ -1,21 +1,20 @@
 import { z } from 'zod';
 
-export const requestReportAccessCodeSchema = z.object({
+export const registerReportAccessSchema = z.object({
   body: z.object({
     email: z.string().trim().toLowerCase().email('Enter a valid email'),
     firstName: z.string().trim().min(1, 'Enter your first name').max(100),
     formMeta: z.string().max(0).optional(), // honeypot — mirrors newsletter.validation.ts
   }),
 });
-export type RequestReportAccessCodeInput = z.infer<typeof requestReportAccessCodeSchema>['body'];
+export type RegisterReportAccessInput = z.infer<typeof registerReportAccessSchema>['body'];
 
-export const verifyReportAccessCodeSchema = z.object({
+export const redeemReportMagicLinkSchema = z.object({
   body: z.object({
-    email: z.string().trim().toLowerCase().email('Enter a valid email'),
-    code: z.string().trim().min(1, 'Enter your access code'),
+    token: z.string().trim().min(1, 'token is required'),
   }),
 });
-export type VerifyReportAccessCodeInput = z.infer<typeof verifyReportAccessCodeSchema>['body'];
+export type RedeemReportMagicLinkInput = z.infer<typeof redeemReportMagicLinkSchema>['body'];
 
 export const viewReportSchema = z.object({
   body: z.object({

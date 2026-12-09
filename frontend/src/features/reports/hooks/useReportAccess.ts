@@ -2,37 +2,65 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   fetchReportAccessMe,
   reportAccessLogout,
-  requestReportAccessCode,
-  verifyReportAccessCode,
+  registerReportAccess,
+  redeemReportMagicLink,
   type ReportAccessMe,
 } from '../services/reports.service';
 
-// Drives the gate end-to-end: on mount, silently checks for an existing valid
-// session (a returning visitor's cookie) before ever showing the modal —
-// mirrors useAlbumIndex's `null === "not loaded yet"` loading convention.
+const MAGIC_TOKEN_PARAM = 'magicToken';
+
+// Drives the gate end-to-end. On mount: first checks for an existing valid
+// session (a returning visitor's cookie) — mirrors useAlbumIndex's
+// `null === "not loaded yet"` loading convention — then, if still
+// unverified, checks the URL for a welcome email's magic-link token
+// (buildReportMagicLinkUrl's own `?magicToken=`) and redeems it
+// automatically. Either path can grant access without ever opening the gate
+// modal.
 export const useReportAccess = () => {
   const [me, setMe] = useState<ReportAccessMe | null>(null);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetchReportAccessMe().then((result) => {
+
+    (async () => {
+      const existing = await fetchReportAccessMe();
       if (cancelled) return;
-      setMe(result);
-      setChecked(true);
-    });
+      if (existing) {
+        setMe(existing);
+        setChecked(true);
+        return;
+      }
+
+      const url = new URL(window.location.href);
+      const token = url.searchParams.get(MAGIC_TOKEN_PARAM);
+      if (token) {
+        // Strip the token from the visible URL either way — it's single-use
+        // in spirit (no reason to leave a credential sitting in the address
+        // bar/browser history once it's been read), even though redeeming it
+        // again would just no-op rather than fail.
+        url.searchParams.delete(MAGIC_TOKEN_PARAM);
+        window.history.replaceState({}, '', url.toString());
+        try {
+          const redeemed = await redeemReportMagicLink(token);
+          if (!cancelled) setMe(redeemed);
+        } catch {
+          // An expired/invalid link — fall through to showing the gate
+          // modal normally rather than surfacing an error for a link the
+          // visitor may not have even clicked themselves (e.g. an email
+          // security scanner pre-fetching it).
+        }
+      }
+      if (!cancelled) setChecked(true);
+    })();
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const requestCode = useCallback(async (email: string, firstName: string) => {
-    await requestReportAccessCode(email, firstName);
-  }, []);
-
-  const verifyCode = useCallback(async (email: string, code: string) => {
-    await verifyReportAccessCode(email, code);
-    const result = await fetchReportAccessMe();
+  const register = useCallback(async (email: string, firstName: string) => {
+    const result = await registerReportAccess(email, firstName);
     setMe(result);
   }, []);
 
@@ -48,8 +76,7 @@ export const useReportAccess = () => {
     // nothing (or a skeleton) rather than flash the gate modal for a
     // returning, already-verified visitor.
     loading: !checked,
-    requestCode,
-    verifyCode,
+    register,
     logout,
   };
 };

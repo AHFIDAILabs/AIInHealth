@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search, Download, Eye, FileDown, KeyRound, Library } from 'lucide-react';
+import { Search, Download, Eye, FileDown, KeyRound, Library, ShieldCheck } from 'lucide-react';
 import {
   adminListReportAccessEvents,
   adminFetchReportAccessStats,
@@ -20,9 +20,12 @@ const ACTION_BADGE: Record<ReportAccessAction, string> = {
 };
 
 // Who's actually reading/pulling the 55 session reports/briefs/papers the
-// Reports Library gate hands out codes for — distinct from the Newsletter
-// page's "report_library" source filter, which only shows who requested a
-// code, not who went on to open or save a specific document.
+// Reports Library grants access to — distinct from the Newsletter page's
+// "report_library" source filter, which only shows who registered, not who
+// went on to open or save a specific document. "Verified Emails" is the
+// subset who've actually clicked their welcome email's link back in — access
+// itself is never gated on this, it's just a real-inbox signal for anything
+// that needs a genuinely certified list (see ReportAccess.model.ts).
 export const ReportsLibraryPage = () => {
   const [stats, setStats] = useState<AdminReportAccessStats | null>(null);
   const [items, setItems] = useState<AdminReportAccessEvent[]>([]);
@@ -72,10 +75,10 @@ export const ReportsLibraryPage = () => {
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <AnalyticsStatCard icon={KeyRound} label="Access Codes Issued" value={stats?.totalAccessCodesIssued ?? null} />
+        <AnalyticsStatCard icon={KeyRound} label="Registered Visitors" value={stats?.totalRegistrations ?? null} />
+        <AnalyticsStatCard icon={ShieldCheck} label="Verified Emails" value={stats?.totalVerifiedEmails ?? null} />
         <AnalyticsStatCard icon={Eye} label="Total Views" value={stats?.totalViews ?? null} />
         <AnalyticsStatCard icon={FileDown} label="Total Downloads" value={stats?.totalDownloads ?? null} />
-        <AnalyticsStatCard icon={Library} label="Documents in Library" value={55} />
       </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">

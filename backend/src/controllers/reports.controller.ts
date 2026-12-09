@@ -11,12 +11,13 @@ import { ReportAccess } from '../models/ReportAccess.model.js';
 import { ReportAccessEvent, type ReportAccessEventDoc } from '../models/ReportAccessEvent.model.js';
 import { NewsletterSubscriber } from '../models/NewsletterSubscriber.model.js';
 import { setReportCookie, clearReportCookie } from '../utils/cookies.js';
-import { ensureReportAccessCode, verifyReportAccessCode, signReportSessionToken } from '../services/reportAccess.service.js';
-import { sendReportAccessCodeEmail } from '../services/email.service.js';
+import { signReportSessionToken, verifyReportSessionToken, buildReportMagicLinkUrl } from '../services/reportAccess.service.js';
+import { sendReportWelcomeEmail } from '../services/email.service.js';
+import { logger } from '../config/logger.js';
 import { listReportAccessEventsQuerySchema } from '../validations/reports.validation.js';
 import type {
-  RequestReportAccessCodeInput,
-  VerifyReportAccessCodeInput,
+  RegisterReportAccessInput,
+  RedeemReportMagicLinkInput,
   ViewReportInput,
   ListReportAccessEventsQuery,
 } from '../validations/reports.validation.js';
@@ -29,38 +30,56 @@ export const list = catchAsync(async (_req: Request, res: Response) => {
   res.json(new ApiResponse(REPORTS_MANIFEST.map(({ file: _file, ...entry }) => entry)));
 });
 
-// POST /reports/request-code — public. Always succeeds (not enumeration-safe
-// like reviewer.controller.ts's requestAccessCode — there's no pre-provisioned
-// roster here, anyone can self-serve a code for any email they can read mail
-// at, that's the whole point of the gate). Also merges into the Newsletter
-// list under its own source (the user's explicit choice — see
-// docs/REPORTS-LIBRARY-BRIEF.md) — duplicate-key on resubmission is a no-op,
-// same shape as newsletter.controller.ts's own subscribe().
-export const requestAccessCode = catchAsync(async (req: Request, res: Response) => {
-  const { email, firstName } = req.body as RequestReportAccessCodeInput;
+// POST /reports/register — public. Grants access on THIS SAME request (no
+// verify-before-access round trip — see ReportAccess.model.ts's own comment
+// on why) and merges into the Newsletter list under its own source (the
+// user's explicit choice — see docs/REPORTS-LIBRARY-BRIEF.md); duplicate-key
+// on resubmission is a no-op, same shape as newsletter.controller.ts's own
+// subscribe(). The welcome email is fire-and-forget: its magic link is a
+// convenience for coming back on another device, never a requirement, so a
+// slow/failed send must never block (or even delay) the response that
+// already granted access.
+export const register = catchAsync(async (req: Request, res: Response) => {
+  const { email, firstName } = req.body as RegisterReportAccessInput;
 
   const access = await ReportAccess.findOneAndUpdate({ email }, { $set: { firstName } }, { upsert: true, new: true });
-  const accessCode = await ensureReportAccessCode(access);
-  await sendReportAccessCodeEmail(email, firstName, { accessCode });
 
-  try {
-    await NewsletterSubscriber.create({ email, firstName, source: 'report_library' });
-  } catch (err) {
+  const sessionToken = signReportSessionToken(access.id);
+  setReportCookie(res, sessionToken, env.REPORT_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
+  res.json(new ApiResponse({ email: access.email, firstName: access.firstName }));
+
+  // Everything below happens after the response is already sent — a slow
+  // mail send or a NewsletterSubscriber duplicate-key race must never hold
+  // up (or fail) the access grant above.
+  void sendReportWelcomeEmail(email, firstName, { magicLinkUrl: buildReportMagicLinkUrl(access.id) }).catch((err) =>
+    logger.error({ err, email }, 'Failed to send Reports Library welcome email')
+  );
+  NewsletterSubscriber.create({ email, firstName, source: 'report_library' }).catch((err) => {
     const isDuplicate = err instanceof Error && 'code' in err && (err as { code?: number }).code === 11000;
-    if (!isDuplicate) throw err;
-  }
-
-  res.json(new ApiResponse({ message: 'Check your email for your access code.' }));
+    if (!isDuplicate) logger.error({ err, email }, 'Failed to merge Reports Library signup into Newsletter list');
+  });
 });
 
-export const verifyAccessCode = catchAsync(async (req: Request, res: Response) => {
-  const { email, code } = req.body as VerifyReportAccessCodeInput;
-  const reportAccessId = await verifyReportAccessCode(email, code);
+// POST /reports/magic-link — public (no requireReportAccess — the visitor
+// has no cookie yet on a fresh device, that's the whole point). Redeems the
+// welcome email's link: same token shape as the session cookie itself (see
+// reportAccess.service.ts), so this just verifies it and sets it as the
+// cookie here too. First successful redemption also stamps emailVerifiedAt —
+// the one piece of real proof-of-inbox this flow keeps, purely for the
+// admin's own visibility, never checked anywhere that would block a visitor.
+export const redeemMagicLink = catchAsync(async (req: Request, res: Response) => {
+  const { token } = req.body as RedeemReportMagicLinkInput;
+  const { reportAccessId } = verifyReportSessionToken(token);
 
-  const sessionToken = signReportSessionToken(reportAccessId);
-  setReportCookie(res, sessionToken, env.REPORT_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
+  const access = await ReportAccess.findById(reportAccessId);
+  if (!access) throw new ApiError(401, 'Session invalid', 'UNAUTHENTICATED');
+  if (!access.emailVerifiedAt) {
+    access.emailVerifiedAt = new Date();
+    await access.save();
+  }
 
-  res.json(new ApiResponse({ ok: true }));
+  setReportCookie(res, token, env.REPORT_SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
+  res.json(new ApiResponse({ email: access.email, firstName: access.firstName }));
 });
 
 export const logout = catchAsync(async (_req: Request, res: Response) => {
@@ -158,8 +177,11 @@ export const adminAccessStats = catchAsync(async (_req: Request, res: Response) 
     }
   }
 
-  const totalAccessCodesIssued = await ReportAccess.countDocuments({ accessCode: { $exists: true } });
-  res.json(new ApiResponse({ totalViews, totalDownloads, totalAccessCodesIssued, byReportId }));
+  const [totalRegistrations, totalVerifiedEmails] = await Promise.all([
+    ReportAccess.countDocuments({}),
+    ReportAccess.countDocuments({ emailVerifiedAt: { $exists: true } }),
+  ]);
+  res.json(new ApiResponse({ totalViews, totalDownloads, totalRegistrations, totalVerifiedEmails, byReportId }));
 });
 
 const buildEventFilter = (query: ListReportAccessEventsQuery): FilterQuery<ReportAccessEventDoc> => {

@@ -50,7 +50,8 @@ export const exportReportAccessEventsUrl = (params: ListReportAccessEventsParams
 export interface AdminReportAccessStats {
   totalViews: number;
   totalDownloads: number;
-  totalAccessCodesIssued: number;
+  totalRegistrations: number;
+  totalVerifiedEmails: number;
   byReportId: Record<string, { views: number; downloads: number }>;
 }
 

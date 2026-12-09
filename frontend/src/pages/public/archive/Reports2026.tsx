@@ -112,8 +112,7 @@ export const Reports2026 = () => {
         open={gateOpen}
         onClose={closeGate}
         onVerified={handleVerified}
-        requestCode={gate.requestCode}
-        verifyCode={gate.verifyCode}
+        register={gate.register}
       />
     </>
   );

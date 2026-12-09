@@ -30,19 +30,31 @@ export const groupReportsBySession = (): ReportSession[] => {
 };
 
 // --- Email gate ---
-
-export const requestReportAccessCode = async (email: string, firstName: string): Promise<void> => {
-  await api.post('/reports/request-code', { email, firstName });
-};
-
-export const verifyReportAccessCode = async (email: string, code: string): Promise<void> => {
-  await api.post('/reports/verify-code', { email, code });
-};
+//
+// No verify-before-access round trip: submitting grants access on this same
+// request (reports.controller.ts's register), so there's one network call,
+// not two — see ReportAccess.model.ts's own comment on why. A welcome email
+// goes out server-side after the fact; its magic link resolves through
+// redeemReportMagicLink below, for a visitor coming back on another device.
 
 export interface ReportAccessMe {
   email: string;
   firstName: string;
 }
+
+export const registerReportAccess = async (email: string, firstName: string): Promise<ReportAccessMe> => {
+  const res = await api.post<{ success: true; data: ReportAccessMe }>('/reports/register', { email, firstName });
+  return res.data.data;
+};
+
+// Redeems a welcome email's magic link (the token travels as a URL query
+// param — see useReportAccess's own mount-time check for where this gets
+// called from) — same session-granting shape as registerReportAccess, just
+// via a token instead of fresh email/name.
+export const redeemReportMagicLink = async (token: string): Promise<ReportAccessMe> => {
+  const res = await api.post<{ success: true; data: ReportAccessMe }>('/reports/magic-link', { token });
+  return res.data.data;
+};
 
 // Resolves to `null` (not a thrown error) on a 401 — callers use this to
 // decide whether to render the gate, not to report a failure.

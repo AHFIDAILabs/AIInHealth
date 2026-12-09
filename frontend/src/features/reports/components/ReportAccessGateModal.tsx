@@ -3,55 +3,44 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X, FileLock2, KeyRound } from 'lucide-react';
+import { X, FileLock2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LightField } from '../../../components/ui/LightField';
 import { Button } from '../../../components/ui/Button';
 import { useToast } from '../../../contexts/ToastContext';
 import { getReportErrorMessage } from '../services/reportsErrorMessage';
 
-type RequestValues = { email: string; firstName: string };
-type VerifyValues = { code: string };
+type FormValues = { email: string; firstName: string };
 
 interface ReportAccessGateModalProps {
   open: boolean;
   onClose: () => void;
   onVerified: () => void;
-  requestCode: (email: string, firstName: string) => Promise<void>;
-  verifyCode: (email: string, code: string) => Promise<void>;
+  register: (email: string, firstName: string) => Promise<void>;
 }
 
-// Two-step email gate for the Reports Library — overlay structure copied from
-// SessionRsvpModal.tsx. Step 1 (email + first name) issues a reusable access
-// code by email and merges into the Newsletter list (reports.controller.ts's
-// requestAccessCode); step 2 verifies that code into a ~6-month session, so a
-// returning visitor downloading more of the 55 reports never sees this again.
-export const ReportAccessGateModal = ({ open, onClose, onVerified, requestCode, verifyCode }: ReportAccessGateModalProps) => {
+// Single-step email gate for the Reports Library — overlay structure copied
+// from SessionRsvpModal.tsx. Submitting name + email grants access on this
+// same request (reports.controller.ts's register) — no second "enter your
+// code" step; a welcome email goes out afterward with a magic link back in
+// for other devices, never a requirement on this one (see
+// ReportAccess.model.ts's own comment on why this replaced the earlier
+// two-step access-code flow).
+export const ReportAccessGateModal = ({ open, onClose, onVerified, register }: ReportAccessGateModalProps) => {
   const { t } = useTranslation();
   const toast = useToast();
-  const [step, setStep] = useState<'request' | 'verify'>('request');
-  const [submittedEmail, setSubmittedEmail] = useState('');
-  const [requestError, setRequestError] = useState<string | null>(null);
-  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const requestSchema = z.object({
+  const schema = z.object({
     email: z.string().trim().toLowerCase().email(t('reportsGate.emailInvalid', 'Enter a valid email')),
     firstName: z.string().trim().min(1, t('reportsGate.firstNameRequired', 'Enter your first name')),
   });
-  const verifySchema = z.object({
-    code: z.string().trim().min(1, t('reportsGate.codeRequired', 'Enter your access code')),
-  });
 
-  const requestForm = useForm<RequestValues>({ resolver: zodResolver(requestSchema) });
-  const verifyForm = useForm<VerifyValues>({ resolver: zodResolver(verifySchema) });
+  const form = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   const reset = () => {
-    setStep('request');
-    setSubmittedEmail('');
-    setRequestError(null);
-    setVerifyError(null);
-    requestForm.reset();
-    verifyForm.reset();
+    setError(null);
+    form.reset();
   };
 
   const close = () => {
@@ -59,28 +48,15 @@ export const ReportAccessGateModal = ({ open, onClose, onVerified, requestCode, 
     setTimeout(reset, 200);
   };
 
-  const onRequestSubmit = async (values: RequestValues) => {
-    setRequestError(null);
+  const onSubmit = async (values: FormValues) => {
+    setError(null);
     try {
-      await requestCode(values.email, values.firstName);
-      setSubmittedEmail(values.email);
-      setStep('verify');
-    } catch (err) {
-      const message = getReportErrorMessage(err, t('reportsGate.genericError', "That didn't work. Please try again."));
-      setRequestError(message);
-      toast('error', message);
-    }
-  };
-
-  const onVerifySubmit = async (values: VerifyValues) => {
-    setVerifyError(null);
-    try {
-      await verifyCode(submittedEmail, values.code);
+      await register(values.email, values.firstName);
       onVerified();
       reset();
     } catch (err) {
-      const message = getReportErrorMessage(err, t('reportsGate.codeInvalid', "That code didn't work. Please try again."));
-      setVerifyError(message);
+      const message = getReportErrorMessage(err, t('reportsGate.genericError', "That didn't work. Please try again."));
+      setError(message);
       toast('error', message);
     }
   };
@@ -112,65 +88,35 @@ export const ReportAccessGateModal = ({ open, onClose, onVerified, requestCode, 
             </button>
 
             <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-orange/10 text-orange">
-              {step === 'request' ? <FileLock2 size={20} /> : <KeyRound size={20} />}
+              <FileLock2 size={20} />
             </span>
 
-            {step === 'request' ? (
-              <>
-                <h3 className="mt-3.5 font-compendium-serif text-lg font-bold text-compendium-ink">
-                  {t('reportsGate.requestTitle', 'Download this report')}
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  {t(
-                    'reportsGate.requestIntro',
-                    "Enter your email and we'll send a one-time access code — verify once, then download any report in the Library without doing this again."
-                  )}
-                </p>
-                <form onSubmit={requestForm.handleSubmit(onRequestSubmit)} noValidate className="mt-5 space-y-4">
-                  <LightField
-                    label={t('reportsGate.firstNameLabel', 'First name')}
-                    error={requestForm.formState.errors.firstName?.message}
-                    {...requestForm.register('firstName')}
-                  />
-                  <LightField
-                    label={t('reportsGate.emailLabel', 'Email')}
-                    type="email"
-                    error={requestForm.formState.errors.email?.message}
-                    {...requestForm.register('email')}
-                  />
-                  {requestError && <p className="text-sm text-danger">{requestError}</p>}
-                  <Button type="submit" variant="primary" loading={requestForm.formState.isSubmitting} className="!w-full">
-                    {t('reportsGate.sendCode', 'Send my access code')}
-                  </Button>
-                </form>
-              </>
-            ) : (
-              <>
-                <h3 className="mt-3.5 font-compendium-serif text-lg font-bold text-compendium-ink">{t('reportsGate.verifyTitle', 'Enter your code')}</h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  {t('reportsGate.verifyIntro', 'We sent a code to {{email}}. Enter it below to verify.', { email: submittedEmail })}
-                </p>
-                <form onSubmit={verifyForm.handleSubmit(onVerifySubmit)} noValidate className="mt-5 space-y-4">
-                  <LightField
-                    label={t('reportsGate.codeLabel', 'Access code')}
-                    placeholder="RL-XXXXXX"
-                    error={verifyForm.formState.errors.code?.message}
-                    {...verifyForm.register('code')}
-                  />
-                  {verifyError && <p className="text-sm text-danger">{verifyError}</p>}
-                  <Button type="submit" variant="primary" loading={verifyForm.formState.isSubmitting} className="!w-full">
-                    {t('reportsGate.verify', 'Verify & download')}
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => setStep('request')}
-                    className="w-full text-center text-xs font-medium text-slate-400 hover:text-navy"
-                  >
-                    {t('reportsGate.useDifferentEmail', 'Use a different email')}
-                  </button>
-                </form>
-              </>
-            )}
+            <h3 className="mt-3.5 font-compendium-serif text-lg font-bold text-compendium-ink">
+              {t('reportsGate.requestTitle', 'Download this report')}
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              {t(
+                'reportsGate.requestIntro',
+                "Enter your name and email to get instant access to the Reports Library. We'll also email you a link to jump back in from any other device, any time — no need to re-enter your details there either."
+              )}
+            </p>
+            <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="mt-5 space-y-4">
+              <LightField
+                label={t('reportsGate.firstNameLabel', 'First name')}
+                error={form.formState.errors.firstName?.message}
+                {...form.register('firstName')}
+              />
+              <LightField
+                label={t('reportsGate.emailLabel', 'Email')}
+                type="email"
+                error={form.formState.errors.email?.message}
+                {...form.register('email')}
+              />
+              {error && <p className="text-sm text-danger">{error}</p>}
+              <Button type="submit" variant="primary" loading={form.formState.isSubmitting} className="!w-full">
+                {t('reportsGate.getAccess', 'Get access')}
+              </Button>
+            </form>
           </motion.div>
         </motion.div>
       )}

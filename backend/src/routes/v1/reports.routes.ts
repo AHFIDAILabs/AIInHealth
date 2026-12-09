@@ -3,14 +3,16 @@ import * as reportsController from '../../controllers/reports.controller.js';
 import { requireReportAccess } from '../../middlewares/reportAccess.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { reportAccessLimiter, reportDownloadLimiter } from '../../middlewares/rateLimiter.middleware.js';
-import { requestReportAccessCodeSchema, verifyReportAccessCodeSchema, viewReportSchema } from '../../validations/reports.validation.js';
+import { registerReportAccessSchema, redeemReportMagicLinkSchema, viewReportSchema } from '../../validations/reports.validation.js';
 
 const router = Router();
 
 // --- Public ---
 router.get('/', reportsController.list);
-router.post('/request-code', reportAccessLimiter, validate(requestReportAccessCodeSchema), reportsController.requestAccessCode);
-router.post('/verify-code', reportAccessLimiter, validate(verifyReportAccessCodeSchema), reportsController.verifyAccessCode);
+router.post('/register', reportAccessLimiter, validate(registerReportAccessSchema), reportsController.register);
+// Public (not under requireReportAccess below) — a visitor clicking this link
+// on a fresh device has no cookie yet, that's the whole point of it.
+router.post('/magic-link', reportAccessLimiter, validate(redeemReportMagicLinkSchema), reportsController.redeemMagicLink);
 
 // --- Gated (requires a verified report_token cookie) ---
 router.use(requireReportAccess);

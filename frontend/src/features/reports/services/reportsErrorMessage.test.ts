@@ -9,8 +9,8 @@ const FALLBACK = 'Something went wrong. Please try again.';
 
 describe('getReportErrorMessage', () => {
   it('shows the backend message for a known, intentionally-public code', () => {
-    const err = axiosError({ success: false, error: { code: 'ACCESS_CODE_INVALID', message: 'That email/access code combination is invalid.' } });
-    expect(getReportErrorMessage(err, FALLBACK)).toBe('That email/access code combination is invalid.');
+    const err = axiosError({ success: false, error: { code: 'INVALID_REPORT_TOKEN', message: 'That link has expired. Please enter your email again.' } });
+    expect(getReportErrorMessage(err, FALLBACK)).toBe('That link has expired. Please enter your email again.');
   });
 
   it('shows field-validation messages', () => {

@@ -11,7 +11,7 @@ import type { ApiErrorShape } from '../../../services/api';
 // an exact API route/method leaked onto the page — see the gate's own
 // incident (2026-11-25): a not-yet-deployed backend surfaced that raw text
 // straight into the modal.
-const SAFE_CODES = new Set(['ACCESS_CODE_INVALID', 'ACCESS_CODE_EXPIRED', 'TOO_MANY_ATTEMPTS', 'UNAUTHENTICATED']);
+const SAFE_CODES = new Set(['INVALID_REPORT_TOKEN', 'TOO_MANY_ATTEMPTS', 'UNAUTHENTICATED']);
 
 export const getReportErrorMessage = (err: unknown, fallback: string): string => {
   if (!axios.isAxiosError(err)) return fallback;
