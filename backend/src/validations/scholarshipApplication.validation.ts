@@ -37,6 +37,17 @@ export const submitScholarshipApplicationSchema = z.object({
 });
 export type SubmitScholarshipApplicationInput = z.infer<typeof submitScholarshipApplicationSchema>['body'];
 
+// POST /scholarship-applications/rsvp/:token — same param-only shape as
+// masterclassRsvpParamsSchema; this one was missing entirely (no rate limit,
+// no validation), the one gap in an otherwise-universal /rsvp/:token
+// pattern, and the highest-stakes one (approve() mints a real AccessCode
+// with no admin review step — see ScholarshipApplication.model.ts's own
+// rsvpToken comment).
+export const scholarshipRsvpParamsSchema = z.object({
+  params: z.object({ token: z.string().trim().min(10) }),
+});
+export type ScholarshipRsvpParams = z.infer<typeof scholarshipRsvpParamsSchema>['params'];
+
 export const decideScholarshipApplicationSchema = z.object({
   body: z
     .object({

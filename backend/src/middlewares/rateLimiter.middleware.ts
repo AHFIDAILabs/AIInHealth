@@ -455,3 +455,30 @@ export const askAiLimiter = rateLimit({
   message: { success: false, error: { code: 'TOO_MANY_ATTEMPTS', message: 'Too many questions. Try again in 15 minutes.' } },
   handler: onLimitExceeded('askAiLimiter', 'low'),
 });
+
+// GET /innovation-showcase-entries/showcase/:token — "I'm showcasing" DP card,
+// public magic link. Same shape as feedbackInviteReadLimiter: keyed on the
+// token itself, not IP (not brute-forceable either way — the token is
+// crypto.randomBytes(24) — this is for consistency with every other
+// token-keyed read in the app, not because it's exploitable).
+export const showcaseCardReadLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: tokenKey,
+  message: { success: false, error: { code: 'TOO_MANY_REQUESTS', message: 'Too many requests. Please try again shortly.' } },
+  handler: onLimitExceeded('showcaseCardReadLimiter', 'low'),
+});
+
+// GET /confirmed-abstracts/presenting/:token — "I'm presenting" DP card, same
+// reasoning as showcaseCardReadLimiter above.
+export const presentingCardReadLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: tokenKey,
+  message: { success: false, error: { code: 'TOO_MANY_REQUESTS', message: 'Too many requests. Please try again shortly.' } },
+  handler: onLimitExceeded('presentingCardReadLimiter', 'low'),
+});

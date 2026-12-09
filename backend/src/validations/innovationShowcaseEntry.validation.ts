@@ -68,3 +68,10 @@ export type UpdateInnovationShowcaseEntryInput = z.infer<typeof updateInnovation
 export type ListInnovationShowcaseEntriesQuery = z.infer<typeof listInnovationShowcaseEntriesQuerySchema>;
 export type AdminSetShowcaseCardEmailInput = z.infer<typeof adminSetShowcaseCardEmailSchema>['body'];
 export type AdminSendShowcaseCardInvitesInput = z.infer<typeof adminSendShowcaseCardInvitesSchema>['body'];
+
+// GET /innovation-showcase-entries/showcase/:token — param-only, same shape
+// as masterclassRsvpParamsSchema.
+export const showcaseCardParamsSchema = z.object({
+  params: z.object({ token: z.string().trim().min(10) }),
+});
+export type ShowcaseCardParams = z.infer<typeof showcaseCardParamsSchema>['params'];

@@ -123,3 +123,10 @@ export type AdminBulkRecordConsentInput = z.infer<typeof adminBulkRecordConsentS
 export type AdminSetCompendiumStatusInput = z.infer<typeof adminSetCompendiumStatusSchema>['body'];
 export type AdminSetPresentingCardInput = z.infer<typeof adminSetPresentingCardSchema>['body'];
 export type AdminSendPresentingCardInvitesInput = z.infer<typeof adminSendPresentingCardInvitesSchema>['body'];
+
+// GET /confirmed-abstracts/presenting/:token — param-only, same shape as
+// masterclassRsvpParamsSchema.
+export const presentingCardParamsSchema = z.object({
+  params: z.object({ token: z.string().trim().min(10) }),
+});
+export type PresentingCardParams = z.infer<typeof presentingCardParamsSchema>['params'];
