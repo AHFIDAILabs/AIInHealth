@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { SEO } from '../../../components/seo/SEO';
 import { ReportLaunchBanner } from '../../../components/home/ReportLaunchBanner';
-import { CompendiumMosaicBanner } from '../compendium/CompendiumMosaicBanner';
 import {
   groupReportsBySession,
   useReportDownloadFlow,
@@ -29,7 +28,6 @@ export const Reports2026 = () => {
   const { requestView, requestDownload, gateOpen, closeGate, handleVerified, gate, busyId } = useReportDownloadFlow();
 
   const venues = useMemo(() => Array.from(new Set(sessions.map((s) => s.venue))).sort(), [sessions]);
-  const totalDocs = sessions.reduce((n, s) => n + s.docs.length, 0);
 
   const filtered = sessions.filter(
     (s) => (day === ALL || String(s.day) === day) && (venue === ALL || s.venue === venue)
@@ -43,25 +41,7 @@ export const Reports2026 = () => {
         path="/2026/reports"
       />
 
-      <ReportLaunchBanner />
-
-      <section className="relative overflow-hidden bg-compendium-ink pb-0 pt-10 sm:pt-14">
-        <div className="relative mx-auto max-w-4xl px-4 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-orange">AI in Health Summit 2026 Archive</p>
-          <h1 className="mt-3 font-compendium-serif text-4xl font-bold leading-tight text-white sm:text-5xl">Reports Library</h1>
-          <p className="mt-4 max-w-xl font-compendium-serif text-lg italic text-white/65">
-            Session reports, policy briefs, technical frameworks and white papers from every session of the Summit.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-2.5">
-            <StatPill label="Documents" value={totalDocs} />
-            <StatPill label="Sessions" value={sessions.length} />
-            <StatPill label="Venues" value={venues.length} />
-          </div>
-        </div>
-        <div className="relative mt-10 h-[90px] w-full sm:h-[110px]">
-          <CompendiumMosaicBanner seed="reports-library-cover" />
-        </div>
-      </section>
+      <ReportLaunchBanner bleedToTop titleAs="h1" />
 
       <section className="bg-white py-14 sm:py-16">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
@@ -196,12 +176,6 @@ const ReportSessionCard = ({
   </div>
 );
 
-const StatPill = ({ label, value }: { label: string; value: number }) => (
-  <div className="flex items-center gap-1.5 border border-white/15 bg-white/5 px-4 py-1.5">
-    <span className="font-compendium-serif text-sm font-bold text-white">{value}</span>
-    <span className="text-xs font-medium text-white/50">{label}</span>
-  </div>
-);
 
 const FilterSelect = ({
   label,
