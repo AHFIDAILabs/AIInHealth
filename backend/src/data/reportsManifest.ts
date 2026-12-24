@@ -26,6 +26,41 @@ export interface ReportManifestEntry {
 }
 
 export const REPORTS_MANIFEST: ReportManifestEntry[] = [
+  // The summit-wide synthesis report (not a single session's output) — kept
+  // first so it leads the Reports Library ahead of the 55 per-session
+  // documents below. day/venue don't really apply to it; `day: null` and a
+  // dedicated "Summit-Wide" venue reflect that honestly rather than forcing
+  // it into Day 1/2 or a specific room.
+  {
+    id: "aihs26-summit-report-executive-edition",
+    file: "aihs26-summit-report-executive-edition.pdf",
+    sessionId: "summit-report-2026",
+    sessionTitle: "The AI in Health Summit 2026 Report",
+    docType: "executive-edition",
+    docTypeLabel: "Executive Edition",
+    venue: "Summit-Wide",
+    day: null,
+    dayInferred: false,
+    partners: [],
+    pages: 10,
+    sizeMB: 2.51,
+    pdfTitle: "Catalyzing Country AI-in-Health Frameworks for Transformative Healthcare Systems",
+  },
+  {
+    id: "aihs26-summit-report-full-report",
+    file: "aihs26-summit-report-full-report.pdf",
+    sessionId: "summit-report-2026",
+    sessionTitle: "The AI in Health Summit 2026 Report",
+    docType: "full-report",
+    docTypeLabel: "Full Report",
+    venue: "Summit-Wide",
+    day: null,
+    dayInferred: false,
+    partners: [],
+    pages: 110,
+    sizeMB: 23.68,
+    pdfTitle: "Catalyzing Country AI-in-Health Frameworks for Transformative Healthcare Systems",
+  },
   {
     id: "aihs26-d1-mainhall-ai-in-health-masterclass-masterclass-report",
     file: "aihs26-d1-mainhall-ai-in-health-masterclass-masterclass-report.pdf",

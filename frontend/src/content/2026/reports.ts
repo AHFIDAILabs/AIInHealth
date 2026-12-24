@@ -24,6 +24,38 @@ export interface ReportEntry {
 }
 
 export const REPORTS: ReportEntry[] = [
+  // The summit-wide synthesis report (not a single session's output) — kept
+  // first so it leads the Reports Library ahead of the 55 per-session
+  // documents below. See backend/src/data/reportsManifest.ts for the matching
+  // entries (that file also has `file`, the real filename on the asset host).
+  {
+    id: "aihs26-summit-report-executive-edition",
+    sessionId: "summit-report-2026",
+    sessionTitle: "The AI in Health Summit 2026 Report",
+    docType: "executive-edition",
+    docTypeLabel: "Executive Edition",
+    venue: "Summit-Wide",
+    day: null,
+    dayInferred: false,
+    partners: [],
+    pages: 10,
+    sizeMB: 2.51,
+    pdfTitle: "Catalyzing Country AI-in-Health Frameworks for Transformative Healthcare Systems",
+  },
+  {
+    id: "aihs26-summit-report-full-report",
+    sessionId: "summit-report-2026",
+    sessionTitle: "The AI in Health Summit 2026 Report",
+    docType: "full-report",
+    docTypeLabel: "Full Report",
+    venue: "Summit-Wide",
+    day: null,
+    dayInferred: false,
+    partners: [],
+    pages: 110,
+    sizeMB: 23.68,
+    pdfTitle: "Catalyzing Country AI-in-Health Frameworks for Transformative Healthcare Systems",
+  },
   {
     id: "aihs26-d1-mainhall-ai-in-health-masterclass-masterclass-report",
     sessionId: "d1-mainhall-ai-in-health-masterclass",

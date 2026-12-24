@@ -12,6 +12,8 @@ export const DOC_TYPE_CODE: Record<string, string> = {
   'masterclass-report': 'MR',
   'case-study': 'CS',
   'investment-prospectus': 'IP',
+  'executive-edition': 'EE',
+  'full-report': 'FR',
 };
 
 export const VENUE_CODE: Record<string, string> = {
@@ -20,4 +22,5 @@ export const VENUE_CODE: Record<string, string> = {
   'Breakout Room 2': 'BR2',
   'Breakout Room 3': 'BR3',
   'Innovation Showcase': 'IS',
+  'Summit-Wide': 'SW',
 };

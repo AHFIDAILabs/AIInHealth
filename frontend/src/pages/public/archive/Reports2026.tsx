@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { SEO } from '../../../components/seo/SEO';
+import { ReportLaunchBanner } from '../../../components/home/ReportLaunchBanner';
 import { CompendiumMosaicBanner } from '../compendium/CompendiumMosaicBanner';
 import {
   groupReportsBySession,
@@ -41,6 +42,8 @@ export const Reports2026 = () => {
         description="Every session report, policy brief, technical report and white paper published after the AI in Health Summit 2026 — free to download, email verification required."
         path="/2026/reports"
       />
+
+      <ReportLaunchBanner />
 
       <section className="relative overflow-hidden bg-compendium-ink pb-0 pt-10 sm:pt-14">
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6">

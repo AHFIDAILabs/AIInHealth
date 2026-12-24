@@ -10,6 +10,7 @@ import { buildEventJsonLd, buildOrganizationJsonLd } from '../../lib/seo';
 import { SpeakersGrid } from '../../components/home/SpeakersGrid';
 import { SummitProgramme } from '../../components/home/SummitProgramme';
 import { WaiHealthSpotlight } from '../../components/home/WaiHealthSpotlight';
+import { ReportLaunchBanner } from '../../components/home/ReportLaunchBanner';
 import { PartnersShowcase } from '../../components/home-v2/PartnersShowcase';
 import { HeroMediaCarousel } from '../../features/recap/components/HeroMediaCarousel';
 import { HeroVideoBackground, useHeroVideos } from '../../features/recap/components/HeroVideoBackground';
@@ -150,14 +151,13 @@ export const HomeRecap = () => {
         structuredData={[buildEventJsonLd(), buildOrganizationJsonLd()]}
       />
 
-      {/* Cancels PublicLayout's <main> padding-top, same as HomeMain's hero —
-          the background wants to run full-bleed behind the transparent nav
-          all the way to the true viewport top. One unified section, centered
-          content — no left/right split. */}
-      <section
-        className="relative isolate flex min-h-[560px] w-full flex-col items-start justify-center overflow-hidden bg-navy px-4 py-28 text-left sm:px-8 lg:min-h-[640px] lg:px-16"
-        style={{ marginTop: 'calc(var(--header-height, 4rem) * -1)' }}
-      >
+      {/* Report banner now sits first and owns the run up to the true
+          viewport top (both it and the nav are navy, so the seam is
+          invisible); the hero below no longer needs its own negative margin
+          for that, and flows right under it instead. */}
+      <ReportLaunchBanner cta={{ label: 'Read & Download the Report', to: '/2026/reports' }} bleedToTop />
+
+      <section className="relative isolate flex min-h-[560px] w-full flex-col items-start justify-center overflow-hidden bg-navy px-4 py-28 text-left sm:px-8 lg:min-h-[640px] lg:px-16">
         {heroVideos ? <HeroVideoBackground videos={heroVideos} /> : <HeroMediaCarousel photos={heroPhotos} />}
         <div className="absolute inset-0 bg-gradient-to-b from-navy/30 to-navy/70" />
 
