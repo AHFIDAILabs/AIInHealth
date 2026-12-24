@@ -11,6 +11,7 @@ import { SpeakersGrid } from '../../components/home/SpeakersGrid';
 import { SummitProgramme } from '../../components/home/SummitProgramme';
 import { WaiHealthSpotlight } from '../../components/home/WaiHealthSpotlight';
 import { ReportLaunchBanner } from '../../components/home/ReportLaunchBanner';
+import { SaveTheDate2027Band } from '../../components/home/SaveTheDate2027Band';
 import { PartnersShowcase } from '../../components/home-v2/PartnersShowcase';
 import { HeroMediaCarousel } from '../../features/recap/components/HeroMediaCarousel';
 import { HeroVideoBackground, useHeroVideos } from '../../features/recap/components/HeroVideoBackground';
@@ -346,6 +347,7 @@ export const HomeRecap = () => {
       />
       <SpeakersGrid />
       <SummitProgramme />
+      <SaveTheDate2027Band />
       <PartnersShowcase />
     </>
   );

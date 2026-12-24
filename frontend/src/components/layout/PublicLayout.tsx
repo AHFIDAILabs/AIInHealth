@@ -3,6 +3,7 @@ import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { FloatingCTA } from './FloatingCTA';
 import { AskWidget } from './AskWidget';
+import { SaveTheDate2027Popup } from './SaveTheDate2027Popup';
 import { LanguageProvider } from '../../contexts/LanguageContext';
 
 export const PublicLayout = () => (
@@ -27,6 +28,7 @@ export const PublicLayout = () => (
     {/* Opposite corner (bottom-left) from FloatingCTA (bottom-right) so the
         two floating launchers never overlap. */}
     <AskWidget />
+    <SaveTheDate2027Popup />
   </div>
   </LanguageProvider>
 );

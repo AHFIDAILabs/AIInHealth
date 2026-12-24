@@ -37,8 +37,8 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 // The real 2027 interest-list domain (brief section 8.3), replacing the
-// interim NewsletterCapture placeholder that lived here. Dates/theme stay
-// deliberately unconfirmed per section 13 until management decides.
+// interim NewsletterCapture placeholder that lived here. Dates are now
+// confirmed (25–26 October 2027); theme and venue are still open.
 export const Summit2027 = () => {
   const [submitError, setSubmitError] = useState('');
   const formToken = useFormToken();
@@ -86,8 +86,12 @@ export const Summit2027 = () => {
 
   return (
     <>
-      <SEO title="AI in Health Summit 2027" description="Dates to be announced — join the list to hear first about the next AI in Health Summit." path="/2027" />
-      <PageHero eyebrow="Save the Date" title="AI in Health Summit 2027" subtitle="Dates to be announced." />
+      <SEO
+        title="AI in Health Summit 2027"
+        description="25–26 October 2027 — join the list to hear first about registration, speakers and the theme for the next AI in Health Summit."
+        path="/2027"
+      />
+      <PageHero eyebrow="Save the Date" title="AI in Health Summit 2027" subtitle="25–26 October 2027" />
 
       <section className="bg-white py-20 sm:py-24">
         <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
@@ -95,8 +99,8 @@ export const Summit2027 = () => {
             <p className="text-xs font-semibold uppercase tracking-widest text-orange">Stay in the Loop</p>
             <h2 className="mt-2 font-display text-2xl font-semibold text-navy sm:text-3xl">Tell us how you'd like to be involved</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              We're already planning the next edition. Leave your details and tell us what you're interested in — we'll be in
-              touch as soon as dates, themes and registration open.
+              The dates are confirmed: 25&ndash;26 October 2027. Leave your details and tell us what you're interested in — we'll
+              be in touch as soon as the theme and registration open.
             </p>
 
             <div className="mt-8 rounded-2xl border border-slate-200 bg-offwhite p-6 sm:p-8">
